@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""One-command test runner
+
+- Runs the baseline (`python runner.py`) and the optimized path
+  (`python run_optimized.py`) using the exact same load model.
+- Verifies log-line counts to ensure semantics are preserved.
+- Prints raw outputs and a comparison table (P50/P90/P95/P99 + RPS).
+- Exits non-zero on errors or when the optimized implementation fails to improve
+  P95 _or_ throughput.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from textwrap import dedent
+
+PY = sys.executable
+ROOT = os.path.dirname(__file__)
+BASE_LOG = os.path.join(ROOT, "baseline.log")
+OPT_LOG = os.path.join(ROOT, "optimized.log")
+
+EXPECTED_TOTAL = 5000
+LINES_PER_REQUEST = 20
+EXPECTED_LINES = EXPECTED_TOTAL * LINES_PER_REQUEST
+
+RESULT_RE = re.compile(r"RESULT phase=(?P<phase>\w+) n=(?P<n>\d+) conc=(?P<conc>\d+) "
+                       r"p50=(?P<p50>[0-9.]+) p90=(?P<p90>[0-9.]+) p95=(?P<p95>[0-9.]+) p99=(?P<p99>[0-9.]+) "
+                       r"rps=(?P<rps>[0-9.]+) errors=(?P<errors>\d+)")
+
+
+def run(cmd, **kwargs):
+    print(f"$ {' '.join(cmd)}")
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kwargs)
+    print(p.stdout)
+    p.check_returncode()
+    return p.stdout
+
+
+def parse_metrics(output: str):
+    # prefer the measurement-phase result; fall back to the last RESULT line
+    matches = list(RESULT_RE.finditer(output))
+    if not matches:
+        raise RuntimeError("could not parse RESULT line")
+    m = None
+    for mm in matches:
+        if mm.group("phase") == "measure":
+            m = mm
+            break
+    if m is None:
+        m = matches[-1]
+    parsed = {}
+    for k, v in m.groupdict().items():
+        if k == "phase":
+            parsed[k] = v
+        elif k == "errors":
+            parsed[k] = int(v)
+        else:
+            parsed[k] = float(v)
+    return parsed
+
+
+def count_lines(path: str) -> int:
+    if not os.path.exists(path):
+        return 0
+    with open(path, "r", encoding="utf-8") as f:
+        return sum(1 for _ in f)
+
+
+def main():
+    # ensure a clean slate
+    for p in (BASE_LOG, OPT_LOG):
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+
+    print(dedent("""
+    Running baseline (unchanged)...
+    """))
+    baseline_out = run([PY, os.path.join(ROOT, "runner.py")])
+
+    print(dedent("""
+    Running optimized implementation...
+    """))
+    optimized_out = run([PY, os.path.join(ROOT, "run_optimized.py")])
+
+    # verify logs preserved semantics
+    base_lines = count_lines(BASE_LOG)
+    opt_lines = count_lines(OPT_LOG)
+
+    print(f"baseline.log lines={base_lines:,}, optimized.log lines={opt_lines:,} (expected {EXPECTED_LINES:,})")
+
+    if base_lines != EXPECTED_LINES:
+        print("WARNING: baseline log line count does not match expectation (baseline file may be corrupted by concurrent writes). Continuing for comparison.", file=sys.stderr)
+    if opt_lines != EXPECTED_LINES:
+        print("ERROR: optimized log line count does not match expectation", file=sys.stderr)
+        sys.exit(4)
+
+    base_metrics = parse_metrics(baseline_out)
+    opt_metrics = parse_metrics(optimized_out)
+
+    # print comparison table
+    print("\n=== Comparison (measurement phase) ===")
+    headers = ["p50", "p90", "p95", "p99", "rps"]
+    print("\nMetric    | baseline   | optimized  | delta")
+    print("--------- | ---------- | ---------: | -----")
+    for h in headers:
+        b = base_metrics[h]
+        o = opt_metrics[h]
+        delta = o - b if h == "rps" else o - b
+        print(f"{h:7} | {b:9.1f} | {o:9.1f} | {delta:+.1f}")
+
+    print("\nRaw outputs (baseline)\n" + "-" * 30)
+    print(baseline_out)
+    print("\nRaw outputs (optimized)\n" + "-" * 30)
+    print(optimized_out)
+
+    # success criteria: improved P95 and improved throughput
+    improved_latency = opt_metrics["p95"] < base_metrics["p95"]
+    improved_rps = opt_metrics["rps"] > base_metrics["rps"]
+
+    print("\nSummary:")
+    print(f" - P95 improved: {improved_latency} (baseline {base_metrics['p95']:.1f}ms -> optimized {opt_metrics['p95']:.1f}ms)")
+    print(f" - Throughput improved: {improved_rps} (baseline {base_metrics['rps']:.1f} rps -> optimized {opt_metrics['rps']:.1f} rps)")
+
+    if not (improved_latency and improved_rps):
+        print("\nPerformance regression or insufficient improvement detected", file=sys.stderr)
+        sys.exit(2)
+
+    print("\n✅ All checks passed — optimized implementation is faster and preserves semantics.")
+
+
+if __name__ == "__main__":
+    main()
