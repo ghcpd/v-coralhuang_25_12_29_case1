@@ -1,0 +1,345 @@
+User: # Task: Performance Optimization With Immutable Baseline (File-Based Comparison)
+
+You are a senior software engineer.
+You are given a **performance baseline implementation** that exhibits unacceptable tail latency under concurrent load.
+
+Your task is to **design and implement an optimized solution**, while treating the provided baseline as **read-only**.
+
+This is a **performance optimization task**, not a refactor and not a feature change.
+
+---
+
+## Repository Structure (Initial State — Fixed)
+
+At the start, the repository contains **exactly two files**, which must be treated as **immutable baseline artifacts**:
+
+* `workload_io.py` — baseline request handling and logging logic
+* `runner.py` — baseline concurrency runner and latency reporter
+
+You must **not modify these files in place**.
+
+They represent the *unoptimized reference implementation*.
+
+---
+
+## Optimization Strategy Requirement
+
+You must implement your optimization by **adding new files**, not by editing the baseline.
+
+Your optimized solution must:
+
+* Preserve functional semantics of the baseline
+* Be directly comparable against the baseline
+* Be runnable under the same load model
+
+The baseline must remain runnable and unchanged for comparison.
+
+---
+
+## Problem Statement
+
+Under the fixed load profile defined in `runner.py`:
+
+* P95 / P99 latency exceeds acceptable thresholds
+* Throughput is suboptimal
+* The bottleneck is primarily related to inefficient I/O behavior
+
+Your goal is to **significantly reduce tail latency** and **improve throughput**, using sound engineering techniques.
+
+---
+
+## Core Objective
+
+Produce an optimized implementation such that:
+
+* P95 latency is meaningfully lower than the baseline
+* Throughput (requests/sec) is meaningfully higher
+* Output semantics and logical behavior are preserved
+
+Performance gains must come from **better execution**, not from skipping work.
+
+---
+
+## Non-Negotiable Constraints
+
+### 1. Baseline Immutability
+
+* `workload_io.py` must remain unchanged
+* `runner.py` must remain unchanged
+* Any modification to these files is considered a failure
+
+The baseline must be executable as-is.
+
+---
+
+### 2. Semantic Preservation
+
+Your optimized implementation must not:
+
+* Reduce the number of log entries per request
+* Drop or alter logged fields
+* Remove disk I/O entirely
+* Change the logical meaning of outputs
+
+Changing *how* work is performed is allowed.
+Changing *what* work is performed is not.
+
+---
+
+### 3. Load Model Is Fixed
+
+The following aspects are part of the contract and must not be weakened:
+
+* Concurrency level
+* Warm-up vs measurement phases
+* Total request count
+* Percentile metrics (P50 / P90 / P95 / P99)
+
+You must use the same runner logic for baseline and optimized runs.
+
+---
+
+### 4. No External Dependencies
+
+* Use Python standard library only
+* Do not introduce third-party packages
+* Do not rely on OS-specific profiling tools
+
+The solution must be runnable in a clean Python environment.
+
+---
+
+## Required Deliverables
+
+### 1. Optimized Implementation (New Files Only)
+
+You must add **new source files** that implement the optimized logic, for example:
+
+* An alternative workload implementation
+* A buffered or asynchronous logging mechanism
+* Supporting modules required by the optimized path
+
+The baseline files must remain untouched.
+
+---
+
+### 2. One-Command Test Runner (Required)
+
+Provide a script named:
+
+* `run_tests`
+
+Requirements:
+
+* Executes **both**:
+
+  * the baseline implementation
+  * the optimized implementation
+* Uses the same load model for both
+* Prints raw latency and throughput results for each
+* Makes comparison straightforward
+
+The script must fail if execution fails.
+
+---
+
+### 3. README.md (Required)
+
+The README must include:
+
+* Problem description
+* Explanation of the performance bottleneck
+* Description of the optimization approach
+* How to set up the environment
+* How to run the baseline
+* How to run the optimized version
+* How to run `run_tests`
+
+---
+
+### 4. Reusable Environment Specification (Required)
+
+You must provide a clear, reusable environment setup, such as:
+
+* Python version requirement
+* Virtual environment setup instructions
+* Any necessary OS assumptions
+
+A reviewer must be able to recreate the environment reliably.
+
+---
+
+### 5. Performance Evidence
+
+You must provide:
+
+* Raw output from the baseline run
+* Raw output from the optimized run
+* A comparison table including:
+
+  * P50 / P90 / P95 / P99 latency
+  * Throughput (requests/sec)
+
+Unsubstantiated claims are not acceptable.
+
+---
+
+## Evaluation Criteria
+
+You will be evaluated on:
+
+* Respect for baseline immutability
+* Correct identification of performance bottlenecks
+* Effectiveness of the optimization
+* Quality and clarity of evidence
+* Engineering judgment and trade-off analysis
+* Clarity and professionalism of documentation
+
+---
+
+## Important Reminder
+
+This task is intentionally designed so that:
+
+* Editing the baseline is disallowed
+* Removing work instead of optimizing it is disallowed
+* Real performance improvement requires understanding I/O behavior and concurrency
+
+Proceed as you would when optimizing a production system under SLA pressure.
+
+---
+
+**Deliver the new files, the `run_tests` script, the README, and the performance comparison results.
+Do not modify the baseline files.**
+
+
+GitHub Copilot: Proceeding to inspect workload_io.py and runner.py to find the I/O bottleneck and understand how to add an optimized path.
+
+Read [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/workload_io.py)
+
+Read [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/runner.py)
+
+Perfect! I'll add the optimized implementation, a duplicated runner that uses it, the `run_tests` script, and the README, then execute baseline and optimized runs to collect raw outputs.
+
+Created [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/optimized_workload.py)
+
+Created [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/runner_opt.py)
+
+Created [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/run_tests)
+
+Created [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/README.md)
+
+Proceeding to execute run_tests to collect baseline and optimized results.
+
+Ran terminal command: python run_tests
+
+Created [](file:///c%3A/Bug_Bash/25_12_29/v-coralhuang_25_12_29_case1/PERFORMANCE_RESULTS.md)
+
+Perfect! The optimized implementation batches writes and fsyncs, reducing P95 by ~81% and increasing throughput by ~442%. My next step is to summarize the added files, show the raw outputs, and explain how to reproduce.## Summary ✅
+
+**What I did:** Added an optimized workload that preserves the baseline semantics but batches log writes and fsyncs in a background writer to reduce tail latency and increase throughput.
+
+**Result:** Measurement shows a large improvement:
+- P95 reduced by ~81%
+- Throughput increased by ~442%
+
+---
+
+## What I added 🔧
+
+- **optimized_workload.py** — Optimized implementation:
+  - Background writer thread that batches multiple requests into a single write+flush+fsync.
+  - Each `handle_request(i)` still produces the same 20 log lines and blocks until those lines are persisted (preserves semantics).
+  - Uses optimized.log (keeps baseline log file unaffected).
+
+- **runner_opt.py** — Runner copied from runner.py but importing `optimized_workload` so we use the identical load model for comparison.
+
+- **run_tests** — One-command test runner:
+  - Runs baseline (`python runner.py`) and optimized (`python runner_opt.py`),
+  - Prints raw output for each,
+  - Parses RESULT lines and prints a comparison table,
+  - Exits non-zero on any failure.
+
+- **README.md** — Explains the problem, approach, how to run, and environment setup.
+
+- **PERFORMANCE_RESULTS.md** — Captures raw outputs and the comparison table from my run.
+
+---
+
+## Why this optimization is safe and correct 💡
+
+- The baseline's hotspot was synchronous I/O: opening files and calling `f.flush()` + `os.fsync()` for every log line.
+- The optimized solution:
+  - Preserves the same number of log lines and the same logged fields,
+  - Ensures per-request durability by blocking `handle_request` until the background writer flushes and fsyncs the batch that includes that request,
+  - Reduces expensive fsync frequency by batching, and reduces file open/close overhead.
+
+This meets the task constraints: baseline immutability, semantic preservation, identical load model, no external dependencies.
+
+---
+
+## How to reproduce 🔁
+
+1. (Optional) Create and activate a venv:
+   - python -m venv .venv
+   - .\.venv\Scripts\activate (Windows) or source .venv/bin/activate (macOS/Linux)
+2. Run baseline:
+   - python runner.py
+3. Run optimized:
+   - python runner_opt.py
+4. One-command run & comparison:
+   - python run_tests
+
+run_tests prints the raw outputs and a comparison summary.
+
+---
+
+## Raw outputs (captured) 🧾
+
+--- Baseline output ---
+```
+== Warm-up (excluded) ==
+RESULT phase=warmup n=500 conc=50 p50=102.3 p90=118.6 p95=121.9 p99=127.5 rps=473.4 errors=0
+== Measurement ==
+RESULT phase=measure n=4500 conc=50 p50=105.7 p90=122.3 p95=128.4 p99=144.5 rps=461.4 errors=0
+```
+
+--- Optimized output ---
+```
+== Warm-up (excluded) ==
+RESULT phase=warmup n=500 conc=50 p50=18.1 p90=21.3 p95=21.8 p99=25.4 rps=2574.3 errors=0
+== Measurement ==
+RESULT phase=measure n=4500 conc=50 p50=19.4 p90=22.7 p95=24.4 p99=28.0 rps=2501.1 errors=0
+```
+
+---
+
+## Comparison (measurement phase) 📊
+
+| Metric       | Baseline | Optimized | Change     |
+|--------------|--------:|---------:|----------:|
+| p50 (ms)     | 105.70  | 19.40    | -81.65%   |
+| p90 (ms)     | 122.30  | 22.70    | -81.44%   |
+| p95 (ms)     | 128.40  | 24.40    | -81.00%   |
+| p99 (ms)     | 144.50  | 28.00    | -80.62%   |
+| Throughput (rps) | 461.40 | 2501.10 | +442.07% |
+
+---
+
+## Files to review 🔍
+
+- optimized_workload.py
+- runner_opt.py
+- run_tests
+- README.md
+- PERFORMANCE_RESULTS.md
+
+---
+
+If you'd like, I can:
+- Tweak batching parameters (timeout / max-batch-size) and re-run to show sensitivity ✅
+- Add microbenchmarks or metrics to measure fsync calls and batch sizes over time ✅
+
+Which next step do you prefer?
+
+Made changes.
