@@ -1,0 +1,213 @@
+# Task: Performance Optimization With Immutable Baseline (File-Based Comparison)
+
+You are a senior software engineer.
+You are given a **performance baseline implementation** that exhibits unacceptable tail latency under concurrent load.
+
+Your task is to **design and implement an optimized solution**, while treating the provided baseline as **read-only**.
+
+This is a **performance optimization task**, not a refactor and not a feature change.
+
+---
+
+## Repository Structure (Initial State — Fixed)
+
+At the start, the repository contains **exactly two files**, which must be treated as **immutable baseline artifacts**:
+
+* `workload_io.py` — baseline request handling and logging logic
+* `runner.py` — baseline concurrency runner and latency reporter
+
+You must **not modify these files in place**.
+
+They represent the *unoptimized reference implementation*.
+
+---
+
+## Optimization Strategy Requirement
+
+You must implement your optimization by **adding new files**, not by editing the baseline.
+
+Your optimized solution must:
+
+* Preserve functional semantics of the baseline
+* Be directly comparable against the baseline
+* Be runnable under the same load model
+
+The baseline must remain runnable and unchanged for comparison.
+
+---
+
+## Problem Statement
+
+Under the fixed load profile defined in `runner.py`:
+
+* P95 / P99 latency exceeds acceptable thresholds
+* Throughput is suboptimal
+* The bottleneck is primarily related to inefficient I/O behavior
+
+Your goal is to **significantly reduce tail latency** and **improve throughput**, using sound engineering techniques.
+
+---
+
+## Core Objective
+
+Produce an optimized implementation such that:
+
+* P95 latency is meaningfully lower than the baseline
+* Throughput (requests/sec) is meaningfully higher
+* Output semantics and logical behavior are preserved
+
+Performance gains must come from **better execution**, not from skipping work.
+
+---
+
+## Non-Negotiable Constraints
+
+### 1. Baseline Immutability
+
+* `workload_io.py` must remain unchanged
+* `runner.py` must remain unchanged
+* Any modification to these files is considered a failure
+
+The baseline must be executable as-is.
+
+---
+
+### 2. Semantic Preservation
+
+Your optimized implementation must not:
+
+* Reduce the number of log entries per request
+* Drop or alter logged fields
+* Remove disk I/O entirely
+* Change the logical meaning of outputs
+
+Changing *how* work is performed is allowed.
+Changing *what* work is performed is not.
+
+---
+
+### 3. Load Model Is Fixed
+
+The following aspects are part of the contract and must not be weakened:
+
+* Concurrency level
+* Warm-up vs measurement phases
+* Total request count
+* Percentile metrics (P50 / P90 / P95 / P99)
+
+You must use the same runner logic for baseline and optimized runs.
+
+---
+
+### 4. No External Dependencies
+
+* Use Python standard library only
+* Do not introduce third-party packages
+* Do not rely on OS-specific profiling tools
+
+The solution must be runnable in a clean Python environment.
+
+---
+
+## Required Deliverables
+
+### 1. Optimized Implementation (New Files Only)
+
+You must add **new source files** that implement the optimized logic, for example:
+
+* An alternative workload implementation
+* A buffered or asynchronous logging mechanism
+* Supporting modules required by the optimized path
+
+The baseline files must remain untouched.
+
+---
+
+### 2. One-Command Test Runner (Required)
+
+Provide a script named:
+
+* `run_tests`
+
+Requirements:
+
+* Executes **both**:
+
+  * the baseline implementation
+  * the optimized implementation
+* Uses the same load model for both
+* Prints raw latency and throughput results for each
+* Makes comparison straightforward
+
+The script must fail if execution fails.
+
+---
+
+### 3. README.md (Required)
+
+The README must include:
+
+* Problem description
+* Explanation of the performance bottleneck
+* Description of the optimization approach
+* How to set up the environment
+* How to run the baseline
+* How to run the optimized version
+* How to run `run_tests`
+
+---
+
+### 4. Reusable Environment Specification (Required)
+
+You must provide a clear, reusable environment setup, such as:
+
+* Python version requirement
+* Virtual environment setup instructions
+* Any necessary OS assumptions
+
+A reviewer must be able to recreate the environment reliably.
+
+---
+
+### 5. Performance Evidence
+
+You must provide:
+
+* Raw output from the baseline run
+* Raw output from the optimized run
+* A comparison table including:
+
+  * P50 / P90 / P95 / P99 latency
+  * Throughput (requests/sec)
+
+Unsubstantiated claims are not acceptable.
+
+---
+
+## Evaluation Criteria
+
+You will be evaluated on:
+
+* Respect for baseline immutability
+* Correct identification of performance bottlenecks
+* Effectiveness of the optimization
+* Quality and clarity of evidence
+* Engineering judgment and trade-off analysis
+* Clarity and professionalism of documentation
+
+---
+
+## Important Reminder
+
+This task is intentionally designed so that:
+
+* Editing the baseline is disallowed
+* Removing work instead of optimizing it is disallowed
+* Real performance improvement requires understanding I/O behavior and concurrency
+
+Proceed as you would when optimizing a production system under SLA pressure.
+
+---
+
+**Deliver the new files, the `run_tests` script, the README, and the performance comparison results.
+Do not modify the baseline files.**
