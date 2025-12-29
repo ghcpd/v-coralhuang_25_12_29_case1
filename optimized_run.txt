@@ -1,0 +1,5 @@
+== Warm-up (excluded) ==
+RESULT phase=warmup n=500 conc=50 p50=0.1 p90=0.2 p95=0.2 p99=0.4 rps=6397.1 errors=0
+
+== Measurement ==
+RESULT phase=measure n=4500 conc=50 p50=0.1 p90=0.2 p95=0.2 p99=0.4 rps=7062.2 errors=0
