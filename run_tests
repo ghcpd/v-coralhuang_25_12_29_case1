@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Run baseline and optimized workload using the same runner and compare results.
+
+Usage: python run_tests
+
+This script executes:
+ - baseline: `python runner.py` (uses the provided `workload_io.py`)
+ - optimized: injects `optimized_workload` as `workload_io` and imports `runner`
+
+It prints raw outputs and a comparison table (P50/P90/P95/P99 + RPS).
+"""
+import re
+import shlex
+import subprocess
+import sys
+from textwrap import dedent
+
+PY = sys.executable
+
+RESULT_RE = re.compile(
+    r"RESULT phase=(?P<phase>\w+) n=(?P<n>\d+) conc=(?P<conc>\d+) "
+    r"p50=(?P<p50>[0-9.]+) p90=(?P<p90>[0-9.]+) p95=(?P<p95>[0-9.]+) p99=(?P<p99>[0-9.]+) "
+    r"rps=(?P<rps>[0-9.]+) errors=(?P<errors>\d+)"
+)
+
+
+def run_baseline():
+    print("\n=== Running baseline (uses workload_io.py) ===\n")
+    p = subprocess.run([PY, "runner.py"], capture_output=True, text=True)
+    if p.returncode != 0:
+        print(p.stdout)
+        print(p.stderr, file=sys.stderr)
+        raise SystemExit("Baseline run failed")
+    print(p.stdout)
+    return p.stdout
+
+
+def run_optimized():
+    print("\n=== Running optimized implementation (inject optimized_workload) ===\n")
+    # import optimized_workload as workload_io before executing runner as __main__
+    code = (
+        "import sys, runpy; import optimized_workload as workload_io; "
+        "sys.modules['workload_io']=workload_io; runpy.run_module('runner', run_name='__main__')"
+    )
+    p = subprocess.run([PY, "-c", code], capture_output=True, text=True)
+    if p.returncode != 0:
+        print(p.stdout)
+        print(p.stderr, file=sys.stderr)
+        raise SystemExit("Optimized run failed")
+    print(p.stdout)
+    return p.stdout
+
+
+def extract_measure(output: str):
+    for m in RESULT_RE.finditer(output):
+        if m.group("phase") == "measure":
+            return {
+                "p50": float(m.group("p50")),
+                "p90": float(m.group("p90")),
+                "p95": float(m.group("p95")),
+                "p99": float(m.group("p99")),
+                "rps": float(m.group("rps")),
+            }
+    raise ValueError("measurement phase RESULT not found in output")
+
+
+def print_table(base, opt):
+    rows = [
+        ("P50 (ms)", base['p50'], opt['p50']),
+        ("P90 (ms)", base['p90'], opt['p90']),
+        ("P95 (ms)", base['p95'], opt['p95']),
+        ("P99 (ms)", base['p99'], opt['p99']),
+        ("Throughput (rps)", f"{base['rps']:.1f}", f"{opt['rps']:.1f}"),
+    ]
+    print("\n=== Comparison ===\n")
+    print(f"{'metric':<20}{'baseline':>12}{'optimized':>12}{'delta':>12}")
+    print('-' * 56)
+    for name, b, o in rows:
+        if isinstance(b, (int, float)) and isinstance(o, (int, float)):
+            delta = (o - b)
+            sign = f"{delta:+.1f}"
+        else:
+            # numeric strings for rps
+            b_n = float(b)
+            o_n = float(o)
+            delta = o_n - b_n
+            sign = f"{delta:+.1f}"
+        print(f"{name:<20}{str(b):>12}{str(o):>12}{sign:>12}")
+
+
+if __name__ == '__main__':
+    baseline_out = run_baseline()
+    optimized_out = run_optimized()
+
+    with open('baseline_run.txt', 'w', encoding='utf-8') as f:
+        f.write(baseline_out)
+    with open('optimized_run.txt', 'w', encoding='utf-8') as f:
+        f.write(optimized_out)
+
+    base = extract_measure(baseline_out)
+    opt = extract_measure(optimized_out)
+
+    print_table(base, opt)
+
+    print("\nRaw outputs saved to: baseline_run.txt, optimized_run.txt")
+    # exit non-zero if optimized is not better in P95 or rps to enforce improvement
+    if not (opt['p95'] < base['p95'] and opt['rps'] > base['rps']):
+        print('\nWARNING: optimized run did not improve both P95 and throughput', file=sys.stderr)
+        sys.exit(2)
+    print('\n✅ Optimized run improved P95 and throughput')
